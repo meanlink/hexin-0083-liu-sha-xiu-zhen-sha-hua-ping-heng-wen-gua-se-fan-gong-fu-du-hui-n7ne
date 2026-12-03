@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 from core.db import transaction
 from core.errors import DomainError
 from core.readiness import heartbeat
+from domain import calibration
 from domain.tasks import run
 
 log = logging.getLogger(__name__)
@@ -44,12 +45,16 @@ def perform_one() -> bool:
                 "UPDATE jobs SET status='failed', error=%s, completed_at=now() WHERE id=%s",
                 (exc.detail, job["id"]),
             )
+            if job["kind"] == "recalibrate_packing":
+                calibration.mark_failed(conn, job["payload"].get("packing"), exc.detail)
         except Exception:
             log.exception("Job %s failed", job["id"])
             conn.execute(
                 "UPDATE jobs SET status='failed', error='Internal calculation error', completed_at=now() WHERE id=%s",
                 (job["id"],),
             )
+            if job["kind"] == "recalibrate_packing":
+                calibration.mark_failed(conn, job["payload"].get("packing"), "Internal calculation error")
         return True
 
 

@@ -30,3 +30,7 @@ class CheckIn(BaseModel):
 class ReturnIn(BaseModel):
     rack_code: Code
     note: Note
+
+
+class WithdrawIn(BaseModel):
+    reason: Note | None = None
